@@ -2,7 +2,7 @@
   description = "nixos-gamer — AI processing host (phylax@192.168.85.30)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     # Encrypted secrets checked into the repo (age-encrypted, decrypted on the
     # box at activation using its SSH host key). See sops.nix / .sops.yaml.

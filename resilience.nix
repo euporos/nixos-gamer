@@ -83,7 +83,5 @@
     "kernel.hardlockup_panic" = 1;
   };
 
-  services.journald.extraConfig = ''
-    SyncIntervalSec=30s
-  '';
+  services.journald.settings.Journal.SyncIntervalSec = "30s";
 }

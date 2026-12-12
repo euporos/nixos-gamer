@@ -54,18 +54,19 @@ in
     machine-learning.enable = true;
   };
 
-  # albumentations (an immich-machine-learning dependency) is built from source
-  # on this box, because the CUDA tweaks to the nixpkgs config change its
-  # dependencies' hashes, so there is no binary-cache hit. Its test suite then
-  # fails one numpy-compat test (test_gaussian_blur_matches_pil: "truth value
-  # of an array … is ambiguous", 1 of ~8800, 2026-11-12, nixpkgs 293d6ab).
-  # Skip only that test. Drop this once a nixpkgs bump builds it again.
+  # python3Packages.openexr (immich-machine-learning -> pillow-jxl-plugin ->
+  # openexr) does not build in nixos-26.11 (66c57d8, 2026-12-12; not in the
+  # binary cache either): its pyproject asks for build>=1.6.1 and
+  # scikit-build-core>=1.1.1, nixpkgs has 1.5.1 / 1.0.2, and `pypa build`
+  # refuses on the version check alone. Skip that check; the older tools build
+  # it fine. Drop this once a nixpkgs bump builds immich-machine-learning
+  # without it (the overlay then only costs a pointless local rebuild).
   nixpkgs.overlays = [
     (final: prev: {
       pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
         (pyFinal: pyPrev: {
-          albumentations = pyPrev.albumentations.overridePythonAttrs (old: {
-            disabledTests = (old.disabledTests or [ ]) ++ [ "test_gaussian_blur_matches_pil" ];
+          openexr = pyPrev.openexr.overridePythonAttrs (old: {
+            pypaBuildFlags = (old.pypaBuildFlags or [ ]) ++ [ "--skip-dependency-check" ];
           });
         })
       ];

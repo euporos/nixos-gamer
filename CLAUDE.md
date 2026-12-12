@@ -39,15 +39,19 @@ from a machine without that alias needs it added first.
     ComfyUI image does.
   - No usable fp16 on Pascal; CTranslate2/faster-whisper runs `int8` (dp4a).
   - **Ollama (summarization) has the same sm_61 trap** — but a different fix.
-    This nixpkgs' default `cudaCapabilities` is `7.5 8.0 … 12.1` (it OMITS
-    `6.1`), so a stock `ollama-cuda` would ship with no Pascal kernels and die
-    identically with "no kernel image is available". The default CUDA here is
-    **12.9, which still supports Pascal**, so the fix is simply forcing the arch:
-    `nixpkgs.config.cudaCapabilities = [ "6.1" ]` in `summarize.nix` (only
-    ollama is CUDA-built, so scoping to this one GPU is correct). This compiles
-    ollama-cuda from source for sm_61 (not in the binary cache — a one-time
-    remote build). Do **not** let the default CUDA float to 13.x — CUDA 13
-    dropped Pascal at the compiler level, so 6.1 would no longer even build.
+    This nixpkgs' default `cudaCapabilities` omits `6.1`, so a stock
+    `ollama-cuda` would ship with no Pascal kernels and die identically with
+    "no kernel image is available". Two pins in `summarize.nix` fix it:
+    `nixpkgs.config.cudaCapabilities = [ "6.1" ]` (only ollama is CUDA-built,
+    so scoping to this one GPU is correct) **and** `cudaPackages_12_9` on the
+    package. Since nixos-26.11 the default CUDA is 13.x, which dropped Pascal
+    at the compiler level and rejects 6.1 at eval time ("Requested CUDA
+    capabilities which are too old"); 12.9 is the last branch that works.
+    Override `pkgs.ollama` (`acceleration = "cuda"`), not `pkgs.ollama-cuda`:
+    `.override` forces the original package first, which already throws. This
+    compiles ollama from source for sm_61 (not in the binary cache — a
+    one-time remote build per ollama bump). If a future nixpkgs drops
+    `cudaPackages_12_9`, ollama has to stay on an older nixpkgs input.
   - **Ollama GPU boot race (silent CPU fallback).** Ollama probes for CUDA GPUs
     **once at startup** and, finding none, runs **CPU-only** for the whole
     session with no error — a 14B model on the Zen1 CPU is ~10-50x slower, so
@@ -742,9 +746,8 @@ rw for whisper). Users and libraries live in Immich's DB, not in Nix. ML runs
 on the CPU (no Pascal CUDA). The box is usually off, so scans/ML jobs only
 progress while it is up. Removal steps are in the module header.
 
-Version: Immich comes from the pinned nixpkgs (`nixos-26.05` = **2.7.5**), so
-the web UI's "new version available" banner (v3.x) is expected; nothing
-auto-updates. Decided 2026-11-12 to stay on 2.x and get v3 (3.4.x, already on
-master) with the **26.11** bump. Don't overlay just the unstable package: v3
-also needs the unstable NixOS module (VectorChord extension setup/reindex).
+Version: Immich comes from the pinned nixpkgs (`nixos-26.11` = **3.4.2**;
+2.7.5 until the 26.11 bump on 2026-12-12); nothing auto-updates. Don't
+overlay just the unstable package: major versions also need the matching
+NixOS module (VectorChord extension setup/reindex).
 The trial DB is disposable; if the 2→3 migration fails, drop and re-create it.

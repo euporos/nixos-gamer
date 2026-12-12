@@ -667,10 +667,12 @@ in
   # Build ollama's CUDA kernels for the GTX 1080 Ti (Pascal, sm_61). The default
   # cudaCapabilities in this nixpkgs is "7.5 8.0 ... 12.1" — it OMITS 6.1, so a
   # stock ollama-cuda would die with "no kernel image is available" on this
-  # card, exactly like the torch >= 2.8 wheels (see CLAUDE.md). CUDA 12.9 (the
-  # default here) still supports Pascal, so forcing 6.1 compiles working
-  # kernels. Only ollama-cuda is CUDA-built in this config, so scoping the arch
-  # list to just this GPU is correct and keeps the build small.
+  # card, exactly like the torch >= 2.8 wheels (see CLAUDE.md). CUDA 12.9 still
+  # supports Pascal, so forcing 6.1 compiles working kernels — but since 26.11
+  # the default cudaPackages is 13.x, which dropped Pascal and refuses 6.1 at
+  # eval time, hence the cudaPackages_12_9 override on the package below. Only
+  # ollama-cuda is CUDA-built in this config, so scoping the arch list to just
+  # this GPU is correct and keeps the build small.
   nixpkgs.config.cudaCapabilities = [ "6.1" ];
 
   # Shared GPU mutex file + the summary job dirs (parallel to the audio inbox).
@@ -688,7 +690,14 @@ in
 
   services.ollama = {
     enable = true;
-    package = pkgs.ollama-cuda;   # explicit, so no global cudaSupport is needed
+    # CUDA build explicitly, so no global cudaSupport is needed. CUDA pinned
+    # to 12.9: the last branch that can target sm_61 (see above). Override
+    # pkgs.ollama, NOT pkgs.ollama-cuda: `.override` forces the original
+    # package first, and ollama-cuda with the default CUDA 13 already throws.
+    package = pkgs.ollama.override {
+      acceleration = "cuda";
+      cudaPackages = pkgs.cudaPackages_12_9;
+    };
     host = "127.0.0.1";
     port = 11434;
     # Pulled by a separate oneshot after start. qwen3-vl: OpenBin photo
