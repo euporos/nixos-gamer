@@ -697,6 +697,14 @@ warm for whisper/ollama), and the spinning HDDs below.
   12.9 pin for ollama, journald option, sops-nix bump, openexr overlay for
   immich-ml). Evaluate on the box, not the laptop, when on a metered link.
 
+- **Where the disk goes** (2026-12-15, 237 of 436 GB used): ComfyUI models
+  95 GB, `~/ml-tools/7kaa-assets/tools-ext` 50 GB (`multiview` 36 GB incl.
+  31 GB models, `unirig` 14 GB; the two `.venv`s are 13.6 GB), Nix store
+  21 GB, container storage 18-26 GB, Ollama models 15 GB. The 26.11 build
+  needed ~26 GB plus ~11 GB for the second release. **If room is needed, the
+  7kaa asset tooling is the first candidate** (the user's choice, 2026-12-15)
+  — ask before deleting; nothing has been removed yet.
+
 ## Gotchas
 
 - First switch after enabling a kernel-module change (e.g. the NVIDIA driver)
