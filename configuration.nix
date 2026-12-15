@@ -316,6 +316,41 @@ in
     # copied closure into the store over SSH.
     trusted-users = [ "root" "phylax" ];
     download-buffer-size = 524288000;
+    # Safety net during a build: when free space on /nix/store drops below
+    # 20 GB, collect garbage until 60 GB are free.
+    min-free = 20 * 1024 * 1024 * 1024;
+    max-free = 60 * 1024 * 1024 * 1024;
+  };
+
+  # Store retention. 2026-12-15 the 436 GB root ran full: 172 GB of it was
+  # unreferenced store paths (build-time dependencies, old dev shells) that
+  # nothing ever collected. Old generations are cheap by comparison (57 of them
+  # freed 139 MB), so the weekly job keeps the 5 newest for rollback and mainly
+  # collects garbage. Not nix.gc with --delete-older-than: the box is deployed
+  # in bursts and then left for weeks, so an age cut-off would delete every
+  # rollback target.
+  systemd.services.nix-retention = {
+    description = "Keep the 5 newest system generations, collect Nix garbage";
+    path = [ config.nix.package pkgs.util-linux ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      nix-env -p /nix/var/nix/profiles/system --delete-generations +5
+      nix-collect-garbage
+      # Drop the deleted generations from the GRUB menu. Only with the ESP
+      # mounted: otherwise GRUB installs its stub into the empty /boot/efi
+      # directory on the root fs (see CLAUDE.md, "degraded").
+      if mountpoint -q /boot/efi; then
+        /nix/var/nix/profiles/system/bin/switch-to-configuration boot
+      fi
+    '';
+  };
+  systemd.timers.nix-retention = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;   # the box is off most of the time
+      RandomizedDelaySec = "30min";
+    };
   };
 
   # NixOS release the machine was first installed from. Leave as-is.

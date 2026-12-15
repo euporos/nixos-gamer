@@ -678,6 +678,25 @@ warm for whisper/ollama), and the spinning HDDs below.
   **Hangs and self-recovery**) — read idle vs. whisper-job draw there to turn
   the estimate above into fact.
 
+## Store retention and the parked 26.11 upgrade
+
+- **Retention** (`configuration.nix`): weekly `nix-retention` timer keeps the 5
+  newest system generations, runs `nix-collect-garbage` and refreshes the GRUB
+  menu; `min-free`/`max-free` (20/60 GB) collect during a build. Reason:
+  2026-12-15 the root ran full; 172 GB were unreferenced store paths (build
+  dependencies), while 57 old generations were worth only 139 MB. A big build
+  on the box (ollama from source, a release upgrade) leaves tens of GB of
+  garbage — run `nix-collect-garbage` afterwards if the timer is far off.
+- **NixOS 26.11 is parked on the branch `nixos-26.11`** (built and evaluated
+  on the box 2026-12-12, never booted; its generations were deleted again to
+  free the disk). `main` and the box stay on 26.05 until someone can be at the
+  box for the first boot: a generation that comes up without network/sshd is
+  unreachable. Safe remote route when the time comes: `nixos-rebuild boot`,
+  then make 26.05 the default again and boot 26.11 one-shot via `grub-reboot`,
+  so a power cycle falls back. The branch documents the needed fixes (CUDA
+  12.9 pin for ollama, journald option, sops-nix bump, openexr overlay for
+  immich-ml). Evaluate on the box, not the laptop, when on a metered link.
+
 ## Gotchas
 
 - First switch after enabling a kernel-module change (e.g. the NVIDIA driver)
