@@ -99,6 +99,7 @@ in
     ./comfyui.nix
     ./resilience.nix
     ./sops.nix
+    ./github-agents.nix
     ./immich.nix   # trial, nas-migration phase 1
   ];
 

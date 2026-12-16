@@ -116,6 +116,27 @@ detached tmux job started earlier without the agent. `~/.claude.json`
 in. direnv + nix-direnv are enabled system-wide, so `cd ~/dev/7kaa_epr`
 loads the game's devShell.
 
+## GitHub access for agents (`github-agents.nix`)
+
+Detached sessions (handoffs, overnighters) push their own branch and keep a
+draft PR as their status record. Detached tmux has no forwarded ssh agent and
+the box's ssh key is not on GitHub, so access is a **fine-grained PAT**
+("gamer-nixos agents": Contents + Pull requests read/write, selected euporos
+repos) in `~/.config/gh/hosts.yml`, set up by hand, not in sops. Rotate with
+GitHub's *Regenerate token*, then
+`xclip -o -selection clipboard | ssh gamer-nixos gh auth login --with-token`
+on the laptop. A repo missing from the token's list fails with 403/404 on push.
+`/etc/gitconfig` makes gh the https credential helper and rewrites
+`git@github.com:` remotes to https.
+
+**No branch protection:** GitHub Free offers it only for public repos (the API
+answers "Upgrade to GitHub Pro" for the private ones). The stand-in is a global
+`core.hooksPath` whose pre-push refuses pushes to `main`, `master` and the
+remote's default branch (`origin/HEAD`: `ai-ml` for 7kaa_epr). `--no-verify`
+bypasses it on purpose. Because `core.hooksPath` hides `.git/hooks`, every
+hook name there chains to the repo's own hook; a repo that sets its own
+`core.hooksPath` (devenv, pre-commit) skips the guard.
+
 ## Hangs and self-recovery (`resilience.nix`)
 
 **2026-10-08 the box hard-froze while idle** (GPU unloaded, nothing running):
