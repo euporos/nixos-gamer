@@ -703,7 +703,7 @@ warm for whisper/ollama), and the spinning HDDs below.
   **Hangs and self-recovery**) — read idle vs. whisper-job draw there to turn
   the estimate above into fact.
 
-## Store retention and the parked 26.11 upgrade
+## Store retention and release upgrades
 
 - **Retention** (`configuration.nix`): weekly `nix-retention` timer keeps the 5
   newest system generations, runs `nix-collect-garbage` and refreshes the GRUB
@@ -712,15 +712,24 @@ warm for whisper/ollama), and the spinning HDDs below.
   dependencies), while 57 old generations were worth only 139 MB. A big build
   on the box (ollama from source, a release upgrade) leaves tens of GB of
   garbage — run `nix-collect-garbage` afterwards if the timer is far off.
-- **NixOS 26.11 is parked on the branch `nixos-26.11`** (built and evaluated
-  on the box 2026-12-12, never booted; its generations were deleted again to
-  free the disk). `main` and the box stay on 26.05 until someone can be at the
-  box for the first boot: a generation that comes up without network/sshd is
-  unreachable. Safe remote route when the time comes: `nixos-rebuild boot`,
-  then make 26.05 the default again and boot 26.11 one-shot via `grub-reboot`,
-  so a power cycle falls back. The branch documents the needed fixes (CUDA
-  12.9 pin for ollama, journald option, sops-nix bump, openexr overlay for
-  immich-ml). Evaluate on the box, not the laptop, when on a metered link.
+- **Release upgrades: never `switch` straight into a new release.** A
+  generation that boots without network/sshd makes the headless box
+  unreachable. The remote-safe route (used for 26.05 → 26.11 on 2026-12-21,
+  no one at the box):
+  1. `nixos-rebuild boot` (deploy flags, `boot` instead of `switch`).
+  2. Put the old generation back as default:
+     `nix-env -p /nix/var/nix/profiles/system --switch-generation <old>` +
+     `/nix/var/nix/profiles/system/bin/switch-to-configuration boot`.
+  3. One-shot the new one. **`grub-reboot` is not on the box's PATH**; use
+     `$(ls -d /nix/store/*-grub-2*/bin/grub-editenv | head -1) /boot/grub/grubenv set
+     "next_entry=NixOS - All configurations>NixOS - Configuration <N> (<exact title>)"`
+     (title verbatim from `/boot/grub/grub.cfg`), then `systemctl reboot`.
+  4. If it doesn't come back: Shelly power cycle → lands in the old default.
+     If it does: check, then repeat step 2 with the new generation.
+  Evaluate on the box, not the laptop, when on a metered link.
+- **Known boot-log noise** (since at least 26.05): kernel `AMD-Vi INVALID_DEVICE_REQUEST`,
+  `irq 7: nobody cared`, `ee1004 … Failed to select page 0` at boot were also
+  harmless, not upgrade regressions.
 
 - **Where the disk goes** (2026-12-15, 237 of 436 GB used): ComfyUI models
   95 GB, `~/ml-tools/7kaa-assets/tools-ext` 50 GB (`multiview` 36 GB incl.
