@@ -728,7 +728,7 @@ warm for whisper/ollama), and the spinning HDDs below.
      If it does: check, then repeat step 2 with the new generation.
   Evaluate on the box, not the laptop, when on a metered link.
 - **Known boot-log noise** (since at least 26.05): kernel `AMD-Vi INVALID_DEVICE_REQUEST`,
-  `irq 7: nobody cared`, `ee1004 … Failed to select page 0` at boot were also
+  `irq 7: nobody cared`, `ee1004 … Failed to select page 0` at boot are
   harmless, not upgrade regressions.
 
 - **Where the disk goes** (2026-12-15, 237 of 436 GB used): ComfyUI models
