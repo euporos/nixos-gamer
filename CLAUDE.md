@@ -120,6 +120,17 @@ detached tmux job started earlier without the agent. `~/.claude.json`
 in. direnv + nix-direnv are enabled system-wide, so `cd ~/dev/7kaa_epr`
 loads the game's devShell.
 
+**Remote Control server** (`claude-remote.nix`): `claude-remote.service`
+keeps `claude remote-control` running in `~/dev` from boot, so sessions on the
+box can be opened from claude.ai/code or the app (environment named after the
+hostname) without ssh. It runs in tmux on its **own socket**:
+`tmux -L claude-rc attach` (plain `tmux ls` won't show it). An inner loop
+restarts claude when it exits. `restartIfChanged = false`, so a deploy never
+kills running sessions; restart it by hand after changing the unit. It depends
+on the per-machine login in `~/.claude/.credentials.json`. Gotcha: never
+`pkill -f "claude remote-control"` over ssh, because the pattern matches the ssh
+command itself and kills it. Use `pgrep`/`kill` by PID.
+
 ## GitHub access for agents (`github-agents.nix`)
 
 Detached sessions (handoffs, overnighters) push their own branch and keep a

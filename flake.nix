@@ -57,6 +57,7 @@
           ./hardware-configuration.nix
           ./configuration.nix
           ./claude-dev.nix
+          ./claude-remote.nix
           sops-nix.nixosModules.sops
         ];
       };
